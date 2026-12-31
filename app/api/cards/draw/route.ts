@@ -1,51 +1,58 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-// サーバー側でroomDealtCardIdsを参照するためにグローバル変数を利用
-// （本番運用ではメモリ永続性や多プロセス対応が必要だが、ここでは簡易実装）
-// @ts-ignore
-if (!global.roomDealtCardIds) global.roomDealtCardIds = {};
+
+const isStringArray = (value: unknown): value is string[] =>
+    Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 export async function POST(request: NextRequest) {
     try {
-        const body = await request.json();
-        const { genreIds, cardCount, roomId } = body;
-        // サーバー側で配布済みカードIDを取得
-        // @ts-ignore
-        const roomDealtCardIds = global.roomDealtCardIds || {};
-        const excludeCardIds = Array.from(roomDealtCardIds[roomId] || []).filter((id): id is string => typeof id === 'string');
+        const body: unknown = await request.json();
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+        }
 
-        // バリデーション
-        if (!genreIds || genreIds.length === 0) {
+        const requestData = body as Record<string, unknown>;
+        const genreIds = requestData.genreIds;
+        const cardCount = requestData.cardCount;
+        const rawExcludeCardIds = requestData.excludeCardIds;
+
+        if (!isStringArray(genreIds) || genreIds.length === 0) {
             return NextResponse.json(
                 { error: 'Genre IDs are required' },
                 { status: 400 }
             );
         }
 
-        if (!cardCount || cardCount <= 0) {
+        if (typeof cardCount !== 'number' || !Number.isInteger(cardCount) || cardCount <= 0) {
             return NextResponse.json(
-                { error: 'Card count must be greater thon 0' },
+                { error: 'Card count must be greater than 0' },
                 { status: 400 }
-            )
+            );
         }
+
+        if (rawExcludeCardIds !== undefined && !isStringArray(rawExcludeCardIds)) {
+            return NextResponse.json(
+                { error: 'Excluded card IDs must be strings' },
+                { status: 400 }
+            );
+        }
+        const excludeCardIds = rawExcludeCardIds === undefined ? [] : rawExcludeCardIds;
 
         // ランダムが選択されているか確認
         const isRandom = genreIds.includes('random');
 
-        // 条件に合うカードを全部取得
         const whereClause = isRandom
-            ? {
-                id: { notIn: excludeCardIds } }
+            ? { id: { notIn: excludeCardIds } }
             : {
                 genreId: { in: genreIds },
-                id: { notIn: excludeCardIds }
+                id: { notIn: excludeCardIds },
             };
 
         const availableCards = await prisma.card.findMany({
             where: whereClause,
             include: {
-                genre: {  // ジャンル情報も一緒に取得
+                genre: {
                     select: {
                         id: true,
                         name: true,
@@ -70,8 +77,11 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // ランダムにシャッフルして指定枚数だけ取得
-        const shuffled = availableCards.sort(() => Math.random() - 0.5);
+        const shuffled = [...availableCards];
+        for (let index = shuffled.length - 1; index > 0; index -= 1) {
+            const swapIndex = Math.floor(Math.random() * (index + 1));
+            [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+        }
         const selectedCards = shuffled.slice(0, cardCount);
 
         return NextResponse.json(selectedCards, { status: 200 });
@@ -79,8 +89,8 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         console.error('Failed to draw cards:', error);
         return NextResponse.json(
-        { error: 'Failed to draw cards' },
-        { status: 500 }
+            { error: 'Failed to draw cards' },
+            { status: 500 }
         );
     }
 }

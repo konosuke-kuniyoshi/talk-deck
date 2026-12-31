@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSocket } from '../lib/socket';
 
 type CardWithGenre = {
@@ -18,13 +19,11 @@ interface GameBoardProps {
     roomId: string;
     selectedGenres: string[];
     cardCount: number;
-    requiredCount: number;
     players: string[];
     selfIndex: number;
 }
 
-export default function GameBoard({ roomId, selectedGenres, cardCount, requiredCount, players, selfIndex }: GameBoardProps) {
-    const [isGameOver, setIsGameOver] = useState(false);
+export default function GameBoard({ roomId, selectedGenres, cardCount, players, selfIndex }: GameBoardProps) {
     const [hand, setHand] = useState<CardWithGenre[]>([]);
     const [centerCard, setCenterCard] = useState<CardWithGenre | null>(null);
     const [loading, setLoading] = useState(true);
@@ -41,6 +40,11 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
 
     // すべてのプレイヤーの手札カードIDを集約するstate
     const [allHands, setAllHands] = useState<{ [player: string]: CardWithGenre[] }>({});
+    const allHandsRef = useRef(allHands);
+
+    useEffect(() => {
+        allHandsRef.current = allHands;
+    }, [allHands]);
 
     // 自分の手札が更新されたらallHandsも更新
     useEffect(() => {
@@ -63,7 +67,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
         return () => {
             socket.off('gameStarted', handler);
         };
-    }, [players.join(',')]);
+    }, [socket]);
     // playersUpdatedイベントのデバッグ（サーバーからのselfIndexes確認用）
     useEffect(() => {
         if (!socket) return;
@@ -89,7 +93,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
     }, [socket]);
 
     // 手札を配る処理
-    const fetchCards = async () => {
+    const fetchCards = useCallback(async () => {
         if (!selectedGenres || selectedGenres.length === 0 || !cardCount) {
             setError('ジャンルまたはカード枚数が未設定です');
             setLoading(false);
@@ -99,7 +103,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
         setError(null);
         try {
             // すでに配られた全員分のカードIDを集める
-            const excludeCardIds: string[] = Object.values(allHands)
+            const excludeCardIds: string[] = Object.values(allHandsRef.current)
                 .flat()
                 .map(card => card.id);
 
@@ -109,39 +113,37 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
                 body: JSON.stringify({ genreIds: selectedGenres, cardCount, excludeCardIds })
             });
             if (!res.ok) throw new Error('カード取得に失敗しました');
-            const data = await res.json();
+            const data: CardWithGenre[] = await res.json();
             setHand(data);
-            // 配布後に自分の手札をサーバーに送信（全員分の手札ID同期用）
-            if (playerOrder && playerOrder.length > 0) {
-                const myName = playerOrder[myGlobalIndex !== -1 ? myGlobalIndex : selfIndex];
-                socket.emit('dealCards', { roomId, playerName: myName, cards: data });
-            }
-        } catch (e: any) {
-            setError(e.message);
+        } catch (error) {
+            setError(error instanceof Error ? error.message : 'カード取得に失敗しました');
         } finally {
             setLoading(false);
         }
-    };
-    useEffect(() => {
-        fetchCards();
     }, [selectedGenres, cardCount]);
 
-    // ゲーム終了判定
     useEffect(() => {
-        if (turnIndex + 1 > 0 && cardCount > 0 && turnIndex + 1 >= cardCount) {
-            setIsGameOver(true);
-        }
-    }, [turnIndex, cardCount]);
+        void fetchCards();
+    }, [fetchCards]);
+
+    useEffect(() => {
+        if (!hand.length || !playerOrder.length) return;
+        const playerName = playerOrder[myGlobalIndex !== -1 ? myGlobalIndex : selfIndex];
+        socket.emit('dealCards', { roomId, playerName, cards: hand });
+    }, [hand, playerOrder, myGlobalIndex, selfIndex, roomId, socket]);
+
+    const isGameOver = cardCount > 0 && turnIndex + 1 >= cardCount;
 
     // サーバー基準で自分のターン判定
     const isMyTurn = baseOrder.length > 0 && myGlobalIndex !== -1 && (turnIndex % baseOrder.length) === myGlobalIndex;
     const handleCardClick = (cardIdx: number) => {
         if (!isMyTurn) return;
         const selected = hand[cardIdx];
+        if (!selected) return;
         setCenterCard(selected); // まず自分の画面に即反映
         const nextTurnIndex = (turnIndex + 1) % (playerOrder.length > 0 ? playerOrder.length : players.length);
         socket.emit('centerCard', { roomId, card: selected, turnIndex: nextTurnIndex });
-        fetchCards();
+        void fetchCards();
         // setTurnIndexはサーバーからのcenterCard受信時のみ更新
     };
 
@@ -160,32 +162,10 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
         return () => {
             socket.off('centerCard', handler);
         };
-    }, [roomId]);
+    }, [roomId, socket]);
 
     const handCount = 4;
 
-    // 他プレイヤーの配置情報
-    const getOtherPlayerPositions = () => {
-        // playerOrderが空ならplayersで暫定表示
-        const baseOrder = playerOrder.length > 0 ? playerOrder : players;
-        const myIdx = playerOrder.length > 0 && myGlobalIndex !== -1 ? myGlobalIndex : selfIndex;
-        if (baseOrder.length <= 1) return [];
-        const others = baseOrder.filter((_, idx) => idx !== myIdx);
-        if (others.length === 1) return [
-            { label: others[0] || '', style: 'absolute top-8 left-1/2 -translate-x-1/2' }
-        ];
-        if (others.length === 2) return [
-            { label: others[0] || '', style: 'absolute top-16 left-1/4 -translate-x-1/2' },
-            { label: others[1] || '', style: 'absolute top-16 right-1/4 translate-x-1/2' }
-        ];
-        if (others.length === 3) return [
-            { label: others[0] || '', style: 'absolute top-16 left-1/6 -translate-x-1/2' },
-            // 対面（2番目）は高さを揃える
-            { label: others[1] || '', style: 'absolute top-16 left-1/2 -translate-x-1/2' },
-            { label: others[2] || '', style: 'absolute top-16 right-1/6 translate-x-1/2' }
-        ];
-        return [];
-    };
     // others配列も返すように変更
     const { positions: otherPositions, others } = (() => {
         // playerOrderが空ならplayersで暫定表示
@@ -287,9 +267,11 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
             <div
                 className="absolute right-1/3 top-1/2 -translate-y-1/2 w-30 h-40 pb-2 flex items-center justify-center z-30"
             >
-                <img
+                <Image
                     src="/deck.svg"
                     alt="デッキ"
+                    width={120}
+                    height={160}
                     className="w-full h-full object-contain"
                 />
             </div>
@@ -321,9 +303,11 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, requiredC
                                     style={{ transform: `translateY(${y}px)` }}
                                 >
                                     {/* 裏面デザイン: SVG画像 */}
-                                    <img
+                                    <Image
                                         src={cardBg}
                                         alt="カード裏面"
+                                        width={64}
+                                        height={96}
                                         className="w-full h-full object-cover"
                                     />
                                 </div>

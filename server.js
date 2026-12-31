@@ -41,7 +41,7 @@ io.on('connection', (socket) => {
             const { prisma } = require('./app/lib/prisma.js');
             const room = await prisma.room.findUnique({ where: { id: roomId } });
             requiredCount = room?.requiredCount || 2;
-        } catch (e) {}
+        } catch {}
 
         // ルームが未登録ならDBから初期化
         if (!roomPlayers[roomId]) {
@@ -52,7 +52,7 @@ io.on('connection', (socket) => {
                     ? room.players.filter(n => n)
                     : [];
                 roomTurnIndex[roomId] = 0;
-            } catch (e) {
+            } catch {
                 roomPlayers[roomId] = [];
                 roomTurnIndex[roomId] = 0;
             }

@@ -95,7 +95,6 @@ const RoomPage = () => {
         roomId={roomId}
         selectedGenres={selectedGenres}
         cardCount={cardCount}
-        requiredCount={requiredCount}
         players={players}
         selfIndex={selfIndex}
       />

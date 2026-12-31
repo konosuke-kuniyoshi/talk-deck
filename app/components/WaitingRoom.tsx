@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { getSocket } from '../lib/socket';
 
 interface WaitingRoomProps {
@@ -23,10 +22,9 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
     // ルーム作成者のみselectで変更可能
     const isOwner = selfIndex === 0;
     const isReady = players.length >= requiredCount;
-    const [roomUrl, setRoomUrl] = useState('');
     const [copied, setCopied] = useState(false);
     // プレイヤー名編集用state（players配列のみで管理）
-    const [selfName, setSelfName] = useState(players[selfIndex] || '');
+    const selfName = players[selfIndex] || '';
     const socketRef = useState(() => getSocket())[0];
 
     // roomFullイベント受信時にエラー表示
@@ -45,44 +43,23 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
         if (selfIndex === 0) {
             socketRef.emit('joinRoom', { roomId, name: selfName });
         }
-    }, [roomId, selfName, selfIndex]);
+    }, [roomId, selfName, selfIndex, socketRef]);
 
     // 参加者（オーナー以外）は通常joinRoom
     useEffect(() => {
         if (selfIndex !== 0) {
             socketRef.emit('joinRoom', { roomId });
         }
-    }, [roomId, selfIndex]);
-
-    // playersが更新されたらselfNameも同期
-    useEffect(() => {
-        console.log('WaitingRoom players/selfIndex/selfName:', players, selfIndex, selfName);
-        if (players[selfIndex]) {
-            setSelfName(players[selfIndex]);
-        }
-    }, [players, selfIndex]);
-
-    // サーバーからのplayers配列更新イベントを受信
-    useEffect(() => {
-        // players配列はRoomPageからpropsで渡されるので、ここでsetSelfNameのみ同期
-        setSelfName(players[selfIndex] || '');
-    }, [players, selfIndex]);
+    }, [roomId, selfIndex, socketRef]);
 
     // 名前変更時サーバーにemit（players配列のみで管理）
     const handleSelfNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const newName = e.target.value;
-        setSelfName(newName);
         socketRef.emit('updatePlayerName', { roomId, index: selfIndex, name: newName });
     };
 
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            setRoomUrl(window.location.href);
-        }
-    }, []);
-
-    const handleCopy = () => {
-        navigator.clipboard.writeText(roomUrl);
+    const handleCopy = async () => {
+        await navigator.clipboard.writeText(window.location.href);
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
     };
