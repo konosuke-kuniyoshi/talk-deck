@@ -256,6 +256,17 @@ export default function OfflineMode() {
         <dialog
           ref={customCardDialogRef}
           aria-labelledby="custom-cards-title"
+          onClick={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (
+              event.clientX < bounds.left
+              || event.clientX > bounds.right
+              || event.clientY < bounds.top
+              || event.clientY > bounds.bottom
+            ) {
+              setIsCustomCardModalOpen(false);
+            }
+          }}
           onClose={() => setIsCustomCardModalOpen(false)}
           className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60"
         >
@@ -336,6 +347,17 @@ export default function OfflineMode() {
         <dialog
           ref={topicListDialogRef}
           aria-labelledby="topic-list-title"
+          onClick={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (
+              event.clientX < bounds.left
+              || event.clientX > bounds.right
+              || event.clientY < bounds.top
+              || event.clientY > bounds.bottom
+            ) {
+              setIsTopicListModalOpen(false);
+            }
+          }}
           onClose={() => setIsTopicListModalOpen(false)}
           className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60"
         >

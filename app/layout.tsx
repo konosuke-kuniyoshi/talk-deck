@@ -31,7 +31,11 @@ export default function RootLayout({
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans bg-gray-50 min-h-screen flex flex-col`}>
         <I18nProvider>
-          <LanguageSwitcher />
+          <div className="sticky top-0 z-[100] h-14 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+            <div className="mx-auto flex h-full max-w-5xl items-center justify-end px-4 sm:px-6">
+              <LanguageSwitcher />
+            </div>
+          </div>
           {children}
         </I18nProvider>
       </body>

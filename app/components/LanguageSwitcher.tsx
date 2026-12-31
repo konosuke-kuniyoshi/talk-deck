@@ -29,7 +29,7 @@ export default function LanguageSwitcher() {
   const currentLanguage = LANGUAGE_OPTIONS.find((option) => option.value === language);
 
   return (
-    <div ref={menuRef} className="fixed right-4 top-4 z-[100]">
+    <div ref={menuRef} className="relative">
       <button
         type="button"
         aria-label={t('language.select')}
@@ -42,7 +42,7 @@ export default function LanguageSwitcher() {
         <span aria-hidden="true" className="text-xs">{isOpen ? '▲' : '▼'}</span>
       </button>
       {isOpen && (
-        <div className="absolute right-0 mt-2 min-w-36 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+        <div className="absolute right-0 top-full mt-2 min-w-52 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
           {LANGUAGE_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -58,7 +58,7 @@ export default function LanguageSwitcher() {
                   : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
-              {option.label}
+              {option.name} <span className="text-slate-400">({option.label})</span>
             </button>
           ))}
         </div>

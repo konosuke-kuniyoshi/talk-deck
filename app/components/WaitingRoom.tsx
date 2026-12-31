@@ -95,7 +95,7 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
     };
 
     return (
-        <div className="max-w-md mx-auto p-6 text-center min-h-screen">
+        <div className="mx-auto min-h-[calc(100dvh_-_3.5rem)] max-w-md p-6 text-center">
             {roomFullError ? (
                 <div className="text-red-600 text-xl font-bold mb-8">{t('room.full')}</div>
             ) : (

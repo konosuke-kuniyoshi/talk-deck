@@ -9,15 +9,15 @@ const LANGUAGE_STORAGE_KEY = 'talk-deck-language';
 const LANGUAGE_CHANGE_EVENT = 'talk-deck-language-change';
 let inMemoryLanguage: Language = 'ja';
 
-export const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
-  { value: 'ja', label: '日本語' },
-  { value: 'en', label: 'English' },
-  { value: 'ko', label: '한국어' },
-  { value: 'vi', label: 'Tiếng Việt' },
-  { value: 'hi', label: 'हिन्दी' },
-  { value: 'bn', label: 'বাংলা' },
-  { value: 'zh-CN', label: '简体中文' },
-  { value: 'es', label: 'Español' },
+export const LANGUAGE_OPTIONS: { value: Language; name: string; label: string }[] = [
+  { value: 'bn', name: 'Bengali', label: 'বাংলা' },
+  { value: 'zh-CN', name: 'Chinese (Mandarin)', label: '简体中文' },
+  { value: 'en', name: 'English', label: 'English' },
+  { value: 'hi', name: 'Hindi', label: 'हिन्दी' },
+  { value: 'ja', name: 'Japanese', label: '日本語' },
+  { value: 'ko', name: 'Korean', label: '한국어' },
+  { value: 'es', name: 'Spanish', label: 'Español' },
+  { value: 'vi', name: 'Vietnamese', label: 'Tiếng Việt' },
 ];
 
 const japaneseMessages = {
