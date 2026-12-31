@@ -61,6 +61,15 @@ async function main() {
         description: '仮定の質問や想像の話題',
         color: '#EF4444'
       }
+    }),
+    prisma.genre.upsert({
+      where: { name: '究極の2択' },
+      update: {},
+      create: {
+        name: '究極の2択',
+        description: '究極の選択を決める2択クイズ',
+        color: '#EA580C'
+      }
     })
   ]);
 
@@ -108,13 +117,33 @@ async function main() {
     { genreId: genres[5].id, question: 'もし1日だけ誰かと入れ替われるなら？', description: '誰になってみたいですか' },
     { genreId: genres[5].id, question: 'もし透明人間になれたら？', description: '何をしてみたいですか' },
     { genreId: genres[5].id, question: 'もし無人島に1つだけ持っていけるなら？', description: '何を選びますか' },
-    { genreId: genres[5].id, question: 'もしタイムマシンがあったら？', description: '過去と未来、どちらに行きますか' }
+    { genreId: genres[5].id, question: 'もしタイムマシンがあったら？', description: '過去と未来、どちらに行きますか' },
+
+    // 究極の2択
+    { genreId: genres[6].id, question: '無人島なら、音楽と本、どちらを持っていく？', description: 'どちらを選んでも、理由を教えてください' },
+    { genreId: genres[6].id, question: '朝型と夜型、どちらになりたい？', description: 'その生活が合う理由は？' },
+    { genreId: genres[6].id, question: 'お金持ちになるか、時間に余裕がある人になるか？', description: 'どちらを選ぶ人生が好きですか？' },
+    { genreId: genres[6].id, question: '都会暮らしと田舎暮らし、どちらが好き？', description: 'どんな一日を想像しましたか？' },
+    { genreId: genres[6].id, question: '過去に戻れるなら、未来が見えるならどちら？', description: 'どちらを選ぶと後悔しなさそうですか？' },
+    { genreId: genres[6].id, question: '料理を作るのと片付けをするの、どちらを選ぶ？', description: 'ずっと続けるならどちらですか？' },
+    { genreId: genres[6].id, question: 'ずっと夏とずっと冬、どちらに住む？', description: '気候以外のメリットも考えてみてください' },
+    { genreId: genres[6].id, question: '世界一周旅行か、憧れの家を持つか？', description: 'どちらに長く幸せを感じそうですか？' },
+    { genreId: genres[6].id, question: 'よく知られた人になるか、多くの友達ができるか？', description: '人生で何がいちばん大切ですか？' },
+    { genreId: genres[6].id, question: '一つだけ才能を極めるか、多くの趣味を楽しむか？', description: 'どんな人生がいちばんワクワクしますか？' }
   ];
 
   for (const card of cards) {
-    await prisma.card.create({
-      data: card
+    const existingCard = await prisma.card.findFirst({
+      where: {
+        genreId: card.genreId,
+        question: card.question,
+      },
     });
+    if (!existingCard) {
+      await prisma.card.create({
+        data: card
+      });
+    }
   }
 
   console.log(`カードを ${cards.length} 件作成しました`);

@@ -29,13 +29,9 @@ export default function RootLayout({
       <head>
         <link rel="icon" href="/favicon.svg" />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} font-sans bg-gray-50 min-h-screen flex flex-col`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} font-sans bg-gray-50 min-h-screen flex flex-col pt-14`}>
         <I18nProvider>
-          <div className="sticky top-0 z-[100] h-14 border-b border-slate-200/70 bg-white/90 backdrop-blur">
-            <div className="mx-auto flex h-full max-w-5xl items-center justify-end px-4 sm:px-6">
-              <LanguageSwitcher />
-            </div>
-          </div>
+          <LanguageSwitcher />
           {children}
         </I18nProvider>
       </body>

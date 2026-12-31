@@ -14,7 +14,9 @@ import { getGenreLabel, useI18n, type MessageKey } from '../lib/i18n';
 
 export default function OfflineMode() {
   const { language, t } = useI18n();
-  const [selectedGenres, setSelectedGenres] = useState<string[]>(OFFLINE_GENRES.map((genre) => genre.id));
+  const [selectedGenres, setSelectedGenres] = useState<string[]>(
+    OFFLINE_GENRES.filter((genre) => genre.id !== 'ultimate-choice').map((genre) => genre.id),
+  );
   const [cardCount, setCardCount] = useState(5);
   const [deck, setDeck] = useState<LocalCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);

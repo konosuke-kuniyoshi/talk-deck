@@ -18,7 +18,8 @@ export const OFFLINE_GENRES: LocalGenre[] = [
   { id: 'hobby', name: '趣味', color: '#059669', icon: '🎨' },
   { id: 'past', name: '過去', color: '#d97706', icon: '🕰️' },
   { id: 'future', name: '未来', color: '#7c3aed', icon: '🚀' },
-  { id: 'what-if', name: 'もしも', color: '#dc2626', icon: '✨' },
+  { id: 'what-if', name: 'もしも', color: '#000', icon: '✨' },
+  { id: 'ultimate-choice', name: '究極の2択', color: '#ea580c', icon: '⚖️' },
 ];
 
 export const OFFLINE_CARDS: LocalCard[] = [
@@ -82,6 +83,16 @@ export const OFFLINE_CARDS: LocalCard[] = [
   { id: 'past-8', genreId: 'past', question: 'これまで頑張って乗り越えたことは？', description: '乗り越える助けになったものは？' },
   { id: 'past-9', genreId: 'past', question: '今の自分に影響を与えた人や出来事は？', description: 'どんな影響がありましたか？' },
   { id: 'past-10', genreId: 'past', question: '過去の自分に一言伝えるなら？', description: 'いつ頃の自分に伝えたいですか？' },
+  { id: 'ultimate-choice-1', genreId: 'ultimate-choice', question: '無人島なら、音楽と本、どちらを持っていく？', description: 'どちらを選んでも、理由を教えてください' },
+  { id: 'ultimate-choice-2', genreId: 'ultimate-choice', question: '朝型と夜型、どちらになりたい？', description: 'その生活が合う理由は？' },
+  { id: 'ultimate-choice-3', genreId: 'ultimate-choice', question: 'お金持ちになるか、時間に余裕がある人になるか？', description: 'どちらを選ぶ人生が好きですか？' },
+  { id: 'ultimate-choice-4', genreId: 'ultimate-choice', question: '都会暮らしと田舎暮らし、どちらが好き？', description: 'どんな一日を想像しましたか？' },
+  { id: 'ultimate-choice-5', genreId: 'ultimate-choice', question: '過去に戻れるなら、未来が見えるならどちら？', description: 'どちらを選ぶと後悔しなさそうですか？' },
+  { id: 'ultimate-choice-6', genreId: 'ultimate-choice', question: '料理を作るのと片付けをするの、どちらを選ぶ？', description: 'ずっと続けるならどちらですか？' },
+  { id: 'ultimate-choice-7', genreId: 'ultimate-choice', question: 'ずっと夏とずっと冬、どちらに住む？', description: '気候以外のメリットも考えてみてください' },
+  { id: 'ultimate-choice-8', genreId: 'ultimate-choice', question: '世界一周旅行か、憧れの家を持つか？', description: 'どちらに長く幸せを感じそうですか？' },
+  { id: 'ultimate-choice-9', genreId: 'ultimate-choice', question: 'よく知られた人になるか、多くの友達ができるか？', description: '人生で何がいちばん大切ですか？' },
+  { id: 'ultimate-choice-10', genreId: 'ultimate-choice', question: '一つだけ才能を極めるか、多くの趣味を楽しむか？', description: 'どんな人生がいちばんワクワクしますか？' },
 ];
 
 export const OFFLINE_CARD_COUNTS: number[] = [5, 10, 20, 30];
