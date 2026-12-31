@@ -57,6 +57,9 @@ function OnlineMode() {
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white/90 p-5 shadow-xl shadow-slate-200/50 sm:p-8">
+      <div role="status" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+        オンラインモードは現在ご利用いただけません。オフラインモードをご利用ください。
+      </div>
       <div className="mb-6">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-600">Connect & play</p>
         <h2 className="mt-1 text-2xl font-extrabold text-slate-900">オンラインで遊ぶ</h2>
