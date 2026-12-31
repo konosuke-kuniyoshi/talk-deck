@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getSocket } from '../lib/socket';
+import { useI18n } from '../lib/i18n';
 
 interface WaitingRoomProps {
     roomId: string;
@@ -16,6 +17,7 @@ interface WaitingRoomProps {
 // roomFullErrorはローカルstateのみで管理し、他プレイヤーと共有しない
 export default function WaitingRoom({ roomId, players = [], requiredCount: initialCount, onStart, selfIndex = 0 }: WaitingRoomProps) {
 
+    const { t } = useI18n();
     const [requiredCount, setRequiredCount] = useState(initialCount);
     // roomFullErrorはローカルstateのみ。他プレイヤーとpropsやグローバルで共有しない
     const [roomFullError, setRoomFullError] = useState(false);
@@ -95,13 +97,13 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
     return (
         <div className="max-w-md mx-auto p-6 text-center min-h-screen">
             {roomFullError ? (
-                <div className="text-red-600 text-xl font-bold mb-8">定員オーバーのため入室できません</div>
+                <div className="text-red-600 text-xl font-bold mb-8">{t('room.full')}</div>
             ) : (
                 <>
-                    <h2 className="text-2xl font-bold mb-4">待機中...</h2>
+                    <h2 className="text-2xl font-bold mb-4">{t('room.waiting')}</h2>
                     <div className="border-2 border-blue-400 rounded-xl p-4 mb-6 bg-white min-h-[370px] w-[360px] mx-auto">
                         <div className="mb-4 flex items-center justify-between">
-                            <span>参加者リスト： {players.filter(n => n).length} / {requiredCount}人</span>
+                            <span>{t('room.participants', { joined: players.filter(Boolean).length, required: requiredCount })}</span>
                             {isOwner ? (
                                 <select
                                     value={requiredCount}
@@ -109,7 +111,7 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
                                     className="ml-2 px-2 py-1 border rounded"
                                 >
                                     {[1, 2, 3, 4].map(n => (
-                                        <option key={n} value={n}>{n}人</option>
+                                        <option key={n} value={n}>{t('setup.people', { count: n })}</option>
                                     ))}
                                 </select>
                             ) : null}
@@ -131,10 +133,10 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
                                                     onChange={handleSelfNameChange}
                                                     className="w-full px-2 py-1 rounded text-gray-900 font-bold"
                                                     maxLength={16}
-                                                    placeholder="プレイヤー名"
+                                                    placeholder={t('setup.playerNamePlaceholder')}
                                                 />
                                             ) : (
-                                                players[i] ? players[i] : '未参加'
+                                                players[i] ? players[i] : t('room.unjoined')
                                             )}
                                         </div>
                                     </li>
@@ -143,9 +145,9 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
                         </ul>
                     </div>
                     {!isReady ? (
-                        <div className="text-blue-500 font-semibold">全員揃うまでお待ちください...</div>
+                        <div className="text-blue-500 font-semibold">{t('room.waitForPlayers')}</div>
                     ) : (
-                        <div className="text-green-600 font-bold">全員揃いました！ゲーム開始します！</div>
+                        <div className="text-green-600 font-bold">{t('room.ready')}</div>
                     )}
                     <div className="mb-2 flex justify-center items-center gap-2">
                         <div className="flex gap-2">
@@ -154,11 +156,11 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
                                     onClick={handleCopy}
                                     className="flex items-center gap-2 px-20 py-2 rounded-lg border bg-white shadow hover:bg-purple-50 transition"
                                 >
-                                    <span className="font-bold text-gray-800">招待</span>
+                                    <span className="font-bold text-gray-800">{t('room.invite')}</span>
                                 </button>
                                 <div style={{ height: '20px' }}>
                                     {copied && (
-                                        <span className="text-green-500 text-xs mt-1">リンクをコピーしました！</span>
+                                        <span className="text-green-500 text-xs mt-1">{t('room.copied')}</span>
                                     )}
                                 </div>
                             </div>
@@ -168,7 +170,7 @@ export default function WaitingRoom({ roomId, players = [], requiredCount: initi
                                         onClick={handleStart}
                                         className={`flex items-center gap-2 px-20 py-2 rounded-lg border bg-white shadow transition bg-white hover:bg-purple-50`}
                                     >
-                                        <span className="font-bold text-gray-800">開始</span>
+                                        <span className="font-bold text-gray-800">{t('room.start')}</span>
                                     </button>
                                     <div style={{ height: '20px' }}></div>
                                 </div>

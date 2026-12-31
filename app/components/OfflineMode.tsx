@@ -8,8 +8,11 @@ import {
   OFFLINE_GENRES,
   type LocalCard,
 } from '../lib/offline-data';
+import { getLocalizedOfflineCard } from '../lib/offline-card-translations';
+import { getGenreLabel, useI18n, type MessageKey } from '../lib/i18n';
 
 export default function OfflineMode() {
+  const { language, t } = useI18n();
   const [selectedGenres, setSelectedGenres] = useState<string[]>(OFFLINE_GENRES.map((genre) => genre.id));
   const [cardCount, setCardCount] = useState(5);
   const [deck, setDeck] = useState<LocalCard[]>([]);
@@ -22,7 +25,7 @@ export default function OfflineMode() {
   const [isTopicListModalOpen, setIsTopicListModalOpen] = useState(false);
   const topicListDialogRef = useRef<HTMLDialogElement>(null);
   const [storageReady, setStorageReady] = useState(false);
-  const [storageError, setStorageError] = useState<string | null>(null);
+  const [storageError, setStorageError] = useState<MessageKey | null>(null);
 
   useEffect(() => {
     const dialog = customCardDialogRef.current;
@@ -59,7 +62,7 @@ export default function OfflineMode() {
       }
     } catch (error) {
       console.error('Failed to load custom cards:', error);
-      setStorageError('保存済みのオリジナルカードを読み込めませんでした。ブラウザーの保存領域を確認してください。');
+      setStorageError('storage.loadError');
     } finally {
       setStorageReady(true);
     }
@@ -73,7 +76,7 @@ export default function OfflineMode() {
       return true;
     } catch (error) {
       console.error('Failed to save custom cards:', error);
-      setStorageError('オリジナルカードを保存できませんでした。ブラウザーの保存領域を確認してください。');
+      setStorageError('storage.saveError');
       return false;
     }
   };
@@ -118,6 +121,8 @@ export default function OfflineMode() {
     : [...OFFLINE_CARD_COUNTS].reverse().find((count) => count <= availableCards.length) ?? 0;
   const isPlaying = deck.length > 0;
   const isFinished = isPlaying && currentIndex >= deck.length;
+  const currentCard = deck[currentIndex];
+  const displayedCard = currentCard ? getLocalizedOfflineCard(currentCard, language) : null;
 
   const toggleGenre = (genreId: string) => {
     setSelectedGenres((current) =>
@@ -145,33 +150,33 @@ export default function OfflineMode() {
     <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white/90 shadow-xl shadow-slate-200/50">
       <div className="flex flex-col gap-3 bg-gradient-to-r from-violet-700 via-violet-600 to-indigo-600 px-6 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-200">No connection needed</p>
-          <h2 className="mt-1 text-2xl font-extrabold">ひとりで遊ぶ</h2>
-          <p className="mt-1 text-sm text-violet-100">山札からランダムにカードを引いて、自分のペースで楽しめます。</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-200">{t('offline.connection')}</p>
+          <h2 className="mt-1 text-2xl font-extrabold">{t('offline.title')}</h2>
+          <p className="mt-1 text-sm text-violet-100">{t('offline.description')}</p>
         </div>
         <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold">
           <span className="h-2 w-2 rounded-full bg-emerald-300" />
-          1人用 · オフライン
+          {t('offline.badge')}
         </div>
       </div>
 
       {!isPlaying ? (
         <div className="space-y-8 p-5 sm:p-8">
           <form onSubmit={startGame} className="space-y-8">
-          <section aria-label="プレイスタイル" className="rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
+          <section aria-label={t('offline.solo')} className="rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
             <div>
-              <p className="text-sm font-bold text-violet-950">ソロプレイ</p>
-              <p className="mt-0.5 text-xs text-violet-700">選んだテーマの山札から、カードをランダムに引きます。</p>
+              <p className="text-sm font-bold text-violet-950">{t('offline.solo')}</p>
+              <p className="mt-0.5 text-xs text-violet-700">{t('offline.soloDescription')}</p>
             </div>
           </section>
 
           <section aria-labelledby="genres-title">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
-                <h3 id="genres-title" className="font-bold text-slate-900">話したいテーマ</h3>
-                <p className="mt-1 text-xs text-slate-500">好きなジャンルを選んでください。</p>
+                <h3 id="genres-title" className="font-bold text-slate-900">{t('themes.title')}</h3>
+                <p className="mt-1 text-xs text-slate-500">{t('themes.hint')}</p>
               </div>
-              <span className="text-xs font-semibold text-slate-500">{availableCards.length}枚のカード</span>
+              <span className="text-xs font-semibold text-slate-500">{t('themes.availableCards', { count: availableCards.length })}</span>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {availableGenres.map((genre) => {
@@ -187,7 +192,7 @@ export default function OfflineMode() {
                     <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-base" style={{ backgroundColor: genre.color }}>
                       {genre.icon}
                     </span>
-                    <span className="flex-1 text-sm font-bold text-slate-700">{genre.name}</span>
+                    <span className="flex-1 text-sm font-bold text-slate-700">{getGenreLabel(language, genre.id, genre.name)}</span>
                     <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${active ? 'bg-violet-600 text-white' : 'border border-slate-300 text-transparent'}`}>✓</span>
                   </button>
                 );
@@ -199,9 +204,9 @@ export default function OfflineMode() {
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-violet-300 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-700 transition hover:border-violet-500 hover:bg-violet-100"
             >
               <span className="text-xl leading-none" aria-hidden="true">+</span>
-              <span>オリジナルカードを追加</span>
+              <span>{t('themes.addCustom')}</span>
               {customCards.length > 0 && (
-                <span className="rounded-full bg-white px-2 py-0.5 text-xs">{customCards.length}枚</span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs">{t('cards.count', { count: customCards.length })}</span>
               )}
             </button>
             <button
@@ -209,15 +214,15 @@ export default function OfflineMode() {
               onClick={() => setIsTopicListModalOpen(true)}
               className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
             >
-              話せるテーマ一覧を見る（{availableCards.length}枚）
+              {t('themes.topicList', { count: availableCards.length })}
             </button>
           </section>
 
           <section aria-labelledby="count-title">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
-                <h3 id="count-title" className="font-bold text-slate-900">カードの枚数</h3>
-                <p className="mt-1 text-xs text-slate-500">1ゲームで使うカードの枚数です。</p>
+                <h3 id="count-title" className="font-bold text-slate-900">{t('cards.countTitle')}</h3>
+                <p className="mt-1 text-xs text-slate-500">{t('cards.countDescription')}</p>
               </div>
             </div>
             <div className="grid grid-cols-4 gap-2">
@@ -232,7 +237,7 @@ export default function OfflineMode() {
                     onClick={() => setCardCount(count)}
                     className={`rounded-xl border px-2 py-3 text-sm font-bold transition ${effectiveCardCount === count ? 'border-violet-600 bg-violet-600 text-white shadow-md shadow-violet-200' : 'border-slate-200 text-slate-600 hover:bg-slate-50'} disabled:cursor-not-allowed disabled:opacity-35`}
                   >
-                    {count}枚
+                    {t('cards.count', { count })}
                   </button>
                 );
               })}
@@ -244,9 +249,9 @@ export default function OfflineMode() {
             disabled={effectiveCardCount === 0 || availableCards.length === 0}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-4 font-bold text-white shadow-lg shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:bg-slate-900"
           >
-            ゲームをはじめる <span aria-hidden="true">→</span>
+            {t('game.start')} <span aria-hidden="true">→</span>
           </button>
-          <p className="text-center text-xs text-slate-400">カードはこのページ内でシャッフルされます。オリジナルカードを含め、カードのデータは外部へ送信されません。</p>
+          <p className="text-center text-xs text-slate-400">{t('offline.privacy')}</p>
         </form>
         <dialog
           ref={customCardDialogRef}
@@ -257,13 +262,13 @@ export default function OfflineMode() {
           <div className="p-5 sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h3 id="custom-cards-title" className="text-lg font-bold text-slate-900">オリジナルカードを追加</h3>
-                <p className="mt-1 text-sm text-slate-500">カードはこのブラウザーに保存されます。</p>
+                <h3 id="custom-cards-title" className="text-lg font-bold text-slate-900">{t('custom.title')}</h3>
+                <p className="mt-1 text-sm text-slate-500">{t('custom.savedLocally')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCustomCardModalOpen(false)}
-                aria-label="閉じる"
+                aria-label={t('common.close')}
                 className="rounded-lg px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
               >
                 ×
@@ -271,28 +276,28 @@ export default function OfflineMode() {
             </div>
             <form onSubmit={addCustomCard} className="space-y-3">
               <div>
-                <label htmlFor="custom-question" className="mb-1 block text-sm font-semibold text-slate-700">トークテーマ</label>
+                <label htmlFor="custom-question" className="mb-1 block text-sm font-semibold text-slate-700">{t('custom.question')}</label>
                 <input
                   id="custom-question"
                   type="text"
                   value={customQuestion}
                   onChange={(event) => setCustomQuestion(event.target.value)}
                   maxLength={160}
-                  placeholder="例：最近うれしかったことは？"
+                  placeholder={t('custom.questionPlaceholder')}
                   required
                   disabled={!storageReady}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
                 />
               </div>
               <div>
-                <label htmlFor="custom-description" className="mb-1 block text-sm font-semibold text-slate-700">補足（任意）</label>
+                <label htmlFor="custom-description" className="mb-1 block text-sm font-semibold text-slate-700">{t('custom.description')}</label>
                 <input
                   id="custom-description"
                   type="text"
                   value={customDescription}
                   onChange={(event) => setCustomDescription(event.target.value)}
                   maxLength={300}
-                  placeholder="話を広げるヒント"
+                  placeholder={t('custom.descriptionPlaceholder')}
                   disabled={!storageReady}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
                 />
@@ -302,13 +307,13 @@ export default function OfflineMode() {
                 disabled={!storageReady || !customQuestion.trim()}
                 className="w-full rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                カードを追加
+                {t('custom.add')}
               </button>
             </form>
-            {storageError && <p role="alert" className="mt-3 text-sm text-red-700">{storageError}</p>}
+            {storageError && <p role="alert" className="mt-3 text-sm text-red-700">{t(storageError)}</p>}
             {customCards.length > 0 && (
               <div className="mt-5">
-                <h4 className="mb-2 text-sm font-bold text-slate-700">登録済み（{customCards.length}枚）</h4>
+                <h4 className="mb-2 text-sm font-bold text-slate-700">{t('custom.registered', { count: customCards.length })}</h4>
                 <ul className="divide-y divide-violet-100 rounded-xl border border-violet-100">
                   {customCards.map((card) => (
                     <li key={card.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
@@ -317,9 +322,9 @@ export default function OfflineMode() {
                         type="button"
                         onClick={() => removeCustomCard(card.id)}
                         className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-700"
-                        aria-label={`「${card.question}」を削除`}
+                        aria-label={`${t('custom.delete')}: ${card.question}`}
                       >
-                        削除
+                        {t('custom.delete')}
                       </button>
                     </li>
                   ))}
@@ -337,34 +342,35 @@ export default function OfflineMode() {
           <div className="p-5 sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h3 id="topic-list-title" className="text-lg font-bold text-slate-900">話せるテーマ一覧</h3>
-                <p className="mt-1 text-sm text-slate-500">選択中のジャンルから引けるカードです（{availableCards.length}枚）。</p>
+                <h3 id="topic-list-title" className="text-lg font-bold text-slate-900">{t('topics.title')}</h3>
+                <p className="mt-1 text-sm text-slate-500">{t('topics.description', { count: availableCards.length })}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsTopicListModalOpen(false)}
-                aria-label="閉じる"
+                aria-label={t('common.close')}
                 className="rounded-lg px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
               >
                 ×
               </button>
             </div>
             {availableCards.length === 0 ? (
-              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">ジャンルを選択すると、テーマ一覧が表示されます。</p>
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">{t('topics.empty')}</p>
             ) : (
               <ul className="max-h-[65vh] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
                 {availableCards.map((card) => {
                   const genre = availableGenres.find((option) => option.id === card.genreId);
+                  const localizedCard = getLocalizedOfflineCard(card, language);
                   return (
                     <li key={card.id} className="px-4 py-3">
                       <span
                         className="inline-block rounded-full px-2 py-0.5 text-xs font-bold text-white"
                         style={{ backgroundColor: genre?.color ?? '#64748b' }}
                       >
-                        {genre?.name ?? 'テーマ'}
+                        {genre ? getGenreLabel(language, genre.id, genre.name) : t('genre.fallback')}
                       </span>
-                      <p className="mt-2 font-semibold text-slate-800">{card.question}</p>
-                      {card.description && <p className="mt-1 text-sm text-slate-500">{card.description}</p>}
+                      <p className="mt-2 font-semibold text-slate-800">{localizedCard.question}</p>
+                      {localizedCard.description && <p className="mt-1 text-sm text-slate-500">{localizedCard.description}</p>}
                     </li>
                   );
                 })}
@@ -376,42 +382,46 @@ export default function OfflineMode() {
       ) : isFinished ? (
         <div className="px-6 py-16 text-center sm:px-8">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl text-emerald-700" aria-hidden="true">✓</span>
-          <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">All done!</p>
-          <h3 className="mt-2 text-2xl font-extrabold text-slate-900">おつかれさまでした！</h3>
-          <p className="mt-2 text-sm text-slate-500">{deck.length}枚のカードを楽しみました。</p>
+          <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">{t('game.finishedLabel')}</p>
+          <h3 className="mt-2 text-2xl font-extrabold text-slate-900">{t('game.finishedTitle')}</h3>
+          <p className="mt-2 text-sm text-slate-500">{t('game.cardsPlayed', { count: deck.length })}</p>
           <button type="button" onClick={returnToSettings} className="mt-7 rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-violet-700">
-            設定に戻る
+            {t('game.backToSettings')}
           </button>
         </div>
       ) : (
         <div className="mx-auto max-w-2xl px-5 py-8 sm:px-10 sm:py-12">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
             <button type="button" onClick={returnToSettings} className="rounded-lg px-2 py-1 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
-              ← 設定に戻る
+              {t('game.backToSettingsArrow')}
             </button>
             <span className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700">
-              {currentIndex + 1} / {deck.length} 枚
+              {t('game.progress', { current: currentIndex + 1, total: deck.length })}
             </span>
           </div>
 
-          <div className="mb-5 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="ゲームの進行状況" aria-valuenow={currentIndex + 1} aria-valuemin={0} aria-valuemax={deck.length}>
+          <div className="mb-5 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={t('game.progressLabel')} aria-valuenow={currentIndex + 1} aria-valuemin={0} aria-valuemax={deck.length}>
             <div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-all" style={{ width: `${((currentIndex + 1) / deck.length) * 100}%` }} />
           </div>
 
           <div className="mb-5 flex items-center justify-between rounded-2xl border border-violet-100 bg-violet-50/70 px-4 py-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-violet-500">SOLO PLAY</p>
-              <p className="mt-0.5 font-bold text-violet-950">あなたが引いたカード</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-violet-500">{t('game.soloPlay')}</p>
+              <p className="mt-0.5 font-bold text-violet-950">{t('game.drawnCard')}</p>
             </div>
             <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600 shadow-sm">
-              {availableGenres.find((genre) => genre.id === deck[currentIndex].genreId)?.name}
+              {currentCard && getGenreLabel(
+                language,
+                currentCard.genreId,
+                availableGenres.find((genre) => genre.id === currentCard.genreId)?.name ?? t('genre.fallback'),
+              )}
             </span>
           </div>
 
           <article className="relative flex min-h-64 flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white px-6 py-10 text-center shadow-[0_20px_60px_-25px_rgba(54,44,90,0.28)] sm:px-12 sm:py-14">
             <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-amber-300" />
-            <h3 className="text-2xl font-extrabold leading-relaxed text-slate-900 sm:text-3xl">{deck[currentIndex].question}</h3>
-            <p className="mt-4 text-sm leading-7 text-slate-500">{deck[currentIndex].description}</p>
+            <h3 className="text-2xl font-extrabold leading-relaxed text-slate-900 sm:text-3xl">{displayedCard?.question}</h3>
+            <p className="mt-4 text-sm leading-7 text-slate-500">{displayedCard?.description}</p>
           </article>
 
           <div className="mt-7 flex items-center gap-3">
@@ -421,17 +431,17 @@ export default function OfflineMode() {
               disabled={currentIndex === 0}
               className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              戻る
+              {t('game.back')}
             </button>
             <button
               type="button"
               onClick={() => setCurrentIndex((index) => index + 1)}
               className="flex-1 rounded-xl bg-slate-900 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-slate-300 transition hover:bg-violet-700"
             >
-              {currentIndex === deck.length - 1 ? 'ゲームを終了する' : '次のカードを引く →'}
+              {currentIndex === deck.length - 1 ? t('game.end') : t('game.next')}
             </button>
           </div>
-          <p className="mt-4 text-center text-xs text-slate-400">自分のペースで考えてみましょう</p>
+          <p className="mt-4 text-center text-xs text-slate-400">{t('game.reflect')}</p>
         </div>
       )}
     </section>

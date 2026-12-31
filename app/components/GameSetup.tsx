@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Player, GenreOption } from '@/app/types/game';
+import { getGenreDescription, getGenreLabel, useI18n } from '../lib/i18n';
 
 interface GameSetupProps {
     onComplete: (data: GameSetupData) => void;
@@ -16,6 +17,7 @@ interface GameSetupData {
 }
 
 export default function GameSetup({ onComplete }: GameSetupProps) {
+    const { language, t } = useI18n();
     // プレイヤー設定
     const [playerName, setPlayerName] = useState<string>('');
     const [playerCount, setPlayerCount] = useState(2);
@@ -62,11 +64,11 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
         e.preventDefault();
         // バリデーション
         if (!playerName.trim()) {
-            alert('表示名を入力してください');
+            alert(t('setup.nameRequired'));
             return;
         }
         if (selectedGenres.length === 0) {
-            alert('ジャンルを1つ以上選択してください');
+            alert(t('setup.genreRequired'));
             return;
         }
         // 親コンポーネントに渡す（1人のみ）
@@ -84,7 +86,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
         return (
         <div className="w-full max-w-2xl mx-auto p-6">
             <div className="text-center text-gray-600">
-                読み込み中...
+                {t('setup.loading')}
             </div>
         </div>
         );
@@ -93,7 +95,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
     return (
         <div className="w-full max-w-2xl mx-auto p-6 overflow-y-auto">
             <h2 className="text-3xl font-bold mb-8 text-center text-gray-800">
-                ゲーム設定
+                {t('setup.title')}
             </h2>
             
             <form onSubmit={handleSubmit} className="space-y-8">
@@ -101,14 +103,14 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                 {/* プレイヤー名入力 */}
                 <div>
                     <label className="block text-sm font-medium mb-3 text-gray-700">
-                        表示名
+                        {t('setup.displayName')}
                     </label>
                     <div className="space-y-3">
                         <input
                             type="text"
                             value={playerName}
                             onChange={(e) => setPlayerName(e.target.value)}
-                            placeholder="プレイヤー名"
+                            placeholder={t('setup.playerNamePlaceholder')}
                             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                     </div>
@@ -117,7 +119,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                 {/* プレイヤー人数選択 */}
                 <div>
                     <label className="block text-sm font-medium mb-3 text-gray-700">
-                        プレイヤー人数
+                        {t('setup.playerCount')}
                     </label>
                     <div className="flex gap-3">
                         {[2, 3, 4].map(count => (
@@ -131,7 +133,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                             }`}
                         >
-                            {count}人
+                            {t('setup.people', { count })}
                         </button>
                         ))}
                     </div>
@@ -140,7 +142,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                 {/* カード枚数選択 */}
                 <div>
                     <label className="block text-sm font-medium mb-3 text-gray-700">
-                        トークテーマ数
+                        {t('setup.topicCount')}
                     </label>
                     <div className="grid grid-cols-4 gap-3">
                         {[5, 10, 20, 30].map(count => (
@@ -154,7 +156,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                             }`}
                         >
-                            {count}枚
+                            {t('cards.count', { count })}
                         </button>
                         ))}
                     </div>
@@ -163,7 +165,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                 {/* ジャンル選択 */}
                 <div>
                     <label className="block text-sm font-medium mb-3 text-gray-700">
-                        ジャンル選択
+                        {t('setup.genreSelection')}
                     </label>
                     <div className="space-y-3">
                         {/* ランダムオプション */}
@@ -178,8 +180,8 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                         >
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <div className="font-semibold text-gray-800">すべて</div>
-                                    <div className="text-sm text-gray-600">全ジャンルからランダム</div>
+                                    <div className="font-semibold text-gray-800">{t('setup.allGenres')}</div>
+                                    <div className="text-sm text-gray-600">{t('setup.randomGenres')}</div>
                                 </div>
                                 {selectedGenres.includes('random') && (
                                 <div className="text-purple-500 text-xl">✓</div>
@@ -208,10 +210,10 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                                     className="font-semibold"
                                     style={{ color: genre.color }}
                                     >
-                                        {genre.name}
+                                        {getGenreLabel(language, genre.id, genre.name)}
                                     </div>
                                     {genre.description && (
-                                    <div className="text-sm text-gray-600">{genre.description}</div>
+                                    <div className="text-sm text-gray-600">{getGenreDescription(language, genre.id, genre.description)}</div>
                                     )}
                                 </div>
                                 {selectedGenres.includes(genre.id) && (
@@ -233,7 +235,7 @@ export default function GameSetup({ onComplete }: GameSetupProps) {
                 type="submit"
                 className="w-full py-4 px-6 rounded-xl font-bold text-lg bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
                 >
-                    ルーム作成
+                    {t('setup.createRoom')}
                 </button>
             </form>
         </div>

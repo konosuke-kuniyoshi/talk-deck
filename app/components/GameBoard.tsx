@@ -3,6 +3,8 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSocket } from '../lib/socket';
+import { useI18n, type MessageKey } from '../lib/i18n';
+import { getLocalizedCardText } from '../lib/offline-card-translations';
 
 type CardWithGenre = {
     id: string;
@@ -24,10 +26,11 @@ interface GameBoardProps {
 }
 
 export default function GameBoard({ roomId, selectedGenres, cardCount, players, selfIndex }: GameBoardProps) {
+    const { language, t } = useI18n();
     const [hand, setHand] = useState<CardWithGenre[]>([]);
     const [centerCard, setCenterCard] = useState<CardWithGenre | null>(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<MessageKey | null>(null);
 
     const [playerOrder, setPlayerOrder] = useState<string[]>([]);
     const [turnIndex, setTurnIndex] = useState(0);
@@ -95,7 +98,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
     // 手札を配る処理
     const fetchCards = useCallback(async () => {
         if (!selectedGenres || selectedGenres.length === 0 || !cardCount) {
-            setError('ジャンルまたはカード枚数が未設定です');
+            setError('board.cardsMissingSettings');
             setLoading(false);
             return;
         }
@@ -112,11 +115,12 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ genreIds: selectedGenres, cardCount, excludeCardIds })
             });
-            if (!res.ok) throw new Error('カード取得に失敗しました');
+            if (!res.ok) throw new Error('Card request failed');
             const data: CardWithGenre[] = await res.json();
             setHand(data);
         } catch (error) {
-            setError(error instanceof Error ? error.message : 'カード取得に失敗しました');
+            console.error('Failed to fetch cards:', error);
+            setError('board.cardsLoadError');
         } finally {
             setLoading(false);
         }
@@ -165,6 +169,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
     }, [roomId, socket]);
 
     const handCount = 4;
+    const localizedCenterCard = centerCard ? getLocalizedCardText(centerCard, language) : null;
 
     // others配列も返すように変更
     const { positions: otherPositions, others } = (() => {
@@ -204,13 +209,13 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
     if (isGameOver) {
         return (
             <div className="flex flex-col items-center justify-center h-screen bg-green-700">
-                <div className="text-3xl font-bold text-white mb-6">ゲーム終了！</div>
-                <div className="text-lg text-white mb-8">お疲れさまでした！</div>
+                <div className="text-3xl font-bold text-white mb-6">{t('board.gameOver')}</div>
+                <div className="text-lg text-white mb-8">{t('board.thanks')}</div>
                 <button
                     className="px-6 py-3 bg-white text-green-700 font-bold rounded shadow hover:bg-green-100 transition"
                     onClick={() => { window.location.href = '/'; }}
                 >
-                    ホームに戻る
+                    {t('board.home')}
                 </button>
             </div>
         );
@@ -225,18 +230,18 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
                     let currentTurnName = '';
                     if (baseOrder.length > 0) {
                         const name = baseOrder[turnIndex % baseOrder.length];
-                        currentTurnName = name && name.trim() !== '' ? name : '未参加';
+                        currentTurnName = name && name.trim() !== '' ? name : t('board.waitingPlayer');
                     }
                     // サーバー基準で自分のターンか判定
                     const isMyTurnDisplay = baseOrder.length > 0 && myGlobalIndex !== -1 && (turnIndex % baseOrder.length) === myGlobalIndex;
                     return (
                         <>
                             <div className="flex items-center text-lg font-bold">
-                                <span style={{ minWidth: '7em', display: 'inline-block' }}>現在のターン：</span>
-                                <span>{isMyTurnDisplay ? 'あなた' : currentTurnName}</span>
+                                <span style={{ minWidth: '7em', display: 'inline-block' }}>{t('board.currentTurn')}</span>
+                                <span>{isMyTurnDisplay ? t('board.you') : currentTurnName}</span>
                             </div>
                             <div className="flex items-center text-lg font-bold mt-1">
-                                <span style={{ minWidth: '7em', display: 'inline-block' }}>ターン数　　：</span>
+                                <span style={{ minWidth: '7em', display: 'inline-block' }}>{t('board.turnCount')}</span>
                                 <span>{turnIndex + 1} / {cardCount}</span>
                             </div>
                         </>
@@ -249,7 +254,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
                 className="fixed bottom-4 left-4 z-50 px-5 py-2 bg-white text-green-700 font-bold rounded shadow hover:bg-green-100 transition"
                 onClick={() => { window.location.href = '/'; }}
             >
-                ホーム
+                {t('board.home')}
             </button>
 
             {/* 場（中央）に出されたカード（centerCardがnullでも枠のみ表示、白塗りなし） */}
@@ -257,7 +262,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
                 <div className={`w-28 h-38 rounded-lg shadow-lg border-2 border-yellow-400 flex items-center justify-center ${centerCard ? 'bg-white' : 'bg-transparent'}`}>
                     {centerCard && (
                         <span className="text-base font-bold text-black text-center px-2 break-words">
-                            {centerCard.question}
+                            {localizedCenterCard?.question}
                         </span>
                     )}
                 </div>
@@ -269,7 +274,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
             >
                 <Image
                     src="/deck.svg"
-                    alt="デッキ"
+                    alt={t('board.deckAlt')}
                     width={120}
                     height={160}
                     className="w-full h-full object-contain"
@@ -305,7 +310,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
                                     {/* 裏面デザイン: SVG画像 */}
                                     <Image
                                         src={cardBg}
-                                        alt="カード裏面"
+                                        alt={t('board.cardBackAlt')}
                                         width={64}
                                         height={96}
                                         className="w-full h-full object-cover"
@@ -321,11 +326,11 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
             {/* 自分の手札（下部） */}
             <div className="fixed bottom-0 left-0 w-full flex justify-center items-end mb-8 z-20">
                 {loading ? (
-                    <div className="text-gray-500">カードを取得中...</div>
+                    <div className="text-gray-500">{t('board.loadingCards')}</div>
                 ) : error ? (
-                    <div className="text-red-500">{error}</div>
+                    <div className="text-red-500">{t(error)}</div>
                 ) : hand.length === 0 ? (
-                    <div className="text-gray-500">カードがありません</div>
+                    <div className="text-gray-500">{t('board.noCards')}</div>
                 ) : hand.slice(0, handCount).map((card, idx) => (
                     <div
                         key={card.id}
@@ -333,7 +338,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
                         onClick={() => handleCardClick(idx)}
                     >
                         <span className="text-xs font-bold text-black text-center px-1 break-words">
-                            {card.question}
+                            {getLocalizedCardText(card, language).question}
                         </span>
                     </div>
                 ))}
