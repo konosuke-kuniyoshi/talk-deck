@@ -527,7 +527,7 @@ export default function OfflineMode() {
             <div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-all" style={{ width: `${((currentIndex + 1) / deck.length) * 100}%` }} />
           </div>
 
-          <article key={currentIndex} className="animate-card-enter relative flex min-h-64 flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white px-6 pb-10 pt-16 text-center shadow-[0_20px_60px_-25px_rgba(54,44,90,0.28)] sm:px-12 sm:py-14">
+          <article key={currentIndex} className="animate-card-flip relative flex min-h-64 flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white px-6 pb-10 pt-16 text-center shadow-[0_20px_60px_-25px_rgba(54,44,90,0.28)] sm:px-12 sm:py-14">
             <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-amber-300" />
             <span className="absolute left-5 top-5 rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">
               {currentCard && getGenreLabel(
