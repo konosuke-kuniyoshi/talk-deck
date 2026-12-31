@@ -208,7 +208,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
 
     if (isGameOver) {
         return (
-            <div className="flex h-[calc(100dvh_-_3.5rem)] flex-col items-center justify-center bg-green-700">
+            <div className="flex h-dvh flex-col items-center justify-center bg-green-700">
                 <div className="text-3xl font-bold text-white mb-6">{t('board.gameOver')}</div>
                 <div className="text-lg text-white mb-8">{t('board.thanks')}</div>
                 <button
@@ -221,7 +221,7 @@ export default function GameBoard({ roomId, selectedGenres, cardCount, players, 
         );
     }
     return (
-        <div className="relative flex h-[calc(100dvh_-_3.5rem)] flex-col justify-between bg-green-700">
+        <div className="relative flex h-dvh flex-col justify-between bg-green-700">
             {/* 現在のターン表示（画面左上） */}
             <div className="absolute top-4 left-4 z-50 text-white text-lg font-bold bg-black/40 px-4 py-1 rounded" style={{ minWidth: '260px' }}>
                 {(() => {

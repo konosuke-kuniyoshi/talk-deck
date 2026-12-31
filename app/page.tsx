@@ -15,7 +15,7 @@ export default function Home() {
   const offlineOnly = process.env.NEXT_PUBLIC_OFFLINE_ONLY === 'true';
 
   return (
-    <main className="min-h-[calc(100dvh_-_3.5rem)] bg-[radial-gradient(ellipse_at_top,_#f4f0ff,_#f8fafc_55%)] px-4 py-8 text-slate-800 sm:px-6">
+    <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#f4f0ff,_#f8fafc_55%)] px-4 pb-8 pt-20 text-slate-800 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="mb-8 text-center">
           <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">{t('home.title')}</h1>
