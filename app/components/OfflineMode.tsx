@@ -12,12 +12,22 @@ import {
 import { getLocalizedOfflineCard } from '../lib/offline-card-translations';
 import { getGenreLabel, useI18n, type MessageKey } from '../lib/i18n';
 
+const TIME_LIMIT_OPTIONS = [10, 30, 60, 120, 300];
+
+function formatTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+}
+
 export default function OfflineMode() {
   const { language, t } = useI18n();
   const [selectedGenres, setSelectedGenres] = useState<string[]>(OFFLINE_GENRES.map((genre) => genre.id));
   const [cardCount, setCardCount] = useState(5);
+  const [timeLimitSeconds, setTimeLimitSeconds] = useState<number | null>(null);
   const [deck, setDeck] = useState<LocalCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [remainingTimeMs, setRemainingTimeMs] = useState<number | null>(null);
   const [customCards, setCustomCards] = useState<LocalCard[]>([]);
   const [customQuestion, setCustomQuestion] = useState('');
   const [customDescription, setCustomDescription] = useState('');
@@ -27,6 +37,20 @@ export default function OfflineMode() {
   const topicListDialogRef = useRef<HTMLDialogElement>(null);
   const [storageReady, setStorageReady] = useState(false);
   const [storageError, setStorageError] = useState<MessageKey | null>(null);
+
+  useEffect(() => {
+    if (!isCustomCardModalOpen && !isTopicListModalOpen) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousDocumentOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousDocumentOverflow;
+    };
+  }, [isCustomCardModalOpen, isTopicListModalOpen]);
 
   useEffect(() => {
     const dialog = customCardDialogRef.current;
@@ -137,6 +161,26 @@ export default function OfflineMode() {
   const isFinished = isPlaying && currentIndex >= deck.length;
   const currentCard = deck[currentIndex];
   const displayedCard = currentCard ? getLocalizedOfflineCard(currentCard, language) : null;
+
+  useEffect(() => {
+    if (!isPlaying || isFinished || timeLimitSeconds === null) return;
+
+    const durationMs = timeLimitSeconds * 1000;
+    const deadline = Date.now() + durationMs;
+    setRemainingTimeMs(durationMs);
+
+    const intervalId = window.setInterval(() => {
+      setRemainingTimeMs(Math.max(0, deadline - Date.now()));
+    }, 200);
+    const timeoutId = window.setTimeout(() => {
+      setCurrentIndex((index) => index + 1);
+    }, durationMs);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [isPlaying, isFinished, currentIndex, timeLimitSeconds]);
 
   const toggleGenre = (genreId: string) => {
     setSelectedGenres((current) =>
@@ -255,6 +299,30 @@ export default function OfflineMode() {
                 );
               })}
             </div>
+          </section>
+
+          <section aria-labelledby="time-limit-title">
+            <label id="time-limit-title" htmlFor="time-limit-select" className="mb-3 block font-bold text-slate-900">
+              {t('setup.timeLimit')}
+            </label>
+            <select
+              id="time-limit-select"
+              value={timeLimitSeconds ?? ''}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                setTimeLimitSeconds(value === '' ? null : Number(value));
+              }}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+            >
+              <option value="">{t('time.unlimited')}</option>
+              {TIME_LIMIT_OPTIONS.map((seconds) => (
+                <option key={seconds} value={seconds}>
+                  {seconds < 60
+                    ? t('time.seconds', { count: seconds })
+                    : t('time.minutes', { count: seconds / 60 })}
+                </option>
+              ))}
+            </select>
           </section>
 
           <button
@@ -420,6 +488,26 @@ export default function OfflineMode() {
           <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">{t('game.finishedLabel')}</p>
           <h3 className="mt-2 text-2xl font-extrabold text-slate-900">{t('game.finishedTitle')}</h3>
           <p className="mt-2 text-sm text-slate-500">{t('game.cardsPlayed', { count: deck.length })}</p>
+          <div className="mx-auto mt-6 max-w-xl text-left">
+            <h4 className="mb-2 font-bold text-slate-800">{t('game.playedTopics')}</h4>
+            <ol className="max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+              {deck.map((card, index) => {
+                const genre = availableGenres.find((option) => option.id === card.genreId);
+                const localizedCard = getLocalizedOfflineCard(card, language);
+                return (
+                  <li key={card.id} className="flex items-start gap-3 px-4 py-3">
+                    <span className="pt-0.5 text-xs font-bold text-slate-400">{index + 1}.</span>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800">{localizedCard.question}</p>
+                      <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold text-white" style={{ backgroundColor: genre?.color ?? '#64748b' }}>
+                        {genre ? getGenreLabel(language, genre.id, genre.name) : t('genre.fallback')}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
           <button type="button" onClick={returnToSettings} className="mt-7 rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-violet-700">
             {t('game.backToSettings')}
           </button>
@@ -439,21 +527,15 @@ export default function OfflineMode() {
             <div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-all" style={{ width: `${((currentIndex + 1) / deck.length) * 100}%` }} />
           </div>
 
-          <div className="mb-5 flex items-center justify-between rounded-2xl border border-violet-100 bg-violet-50/70 px-4 py-3">
-            <div>
-              <p className="mt-0.5 font-bold text-violet-950">{t('game.drawnCard')}</p>
-            </div>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600 shadow-sm">
+          <article key={currentIndex} className="animate-card-enter relative flex min-h-64 flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white px-6 pb-10 pt-16 text-center shadow-[0_20px_60px_-25px_rgba(54,44,90,0.28)] sm:px-12 sm:py-14">
+            <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-amber-300" />
+            <span className="absolute left-5 top-5 rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">
               {currentCard && getGenreLabel(
                 language,
                 currentCard.genreId,
                 availableGenres.find((genre) => genre.id === currentCard.genreId)?.name ?? t('genre.fallback'),
               )}
             </span>
-          </div>
-
-          <article className="relative flex min-h-64 flex-col items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white px-6 py-10 text-center shadow-[0_20px_60px_-25px_rgba(54,44,90,0.28)] sm:px-12 sm:py-14">
-            <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-violet-500 via-fuchsia-400 to-amber-300" />
             <h3 className="text-2xl font-extrabold leading-relaxed text-slate-900 sm:text-3xl">{displayedCard?.question}</h3>
             <p className="mt-4 text-sm leading-7 text-slate-500">{displayedCard?.description}</p>
           </article>
@@ -470,12 +552,39 @@ export default function OfflineMode() {
             <button
               type="button"
               onClick={() => setCurrentIndex((index) => index + 1)}
-              className="flex-1 rounded-xl bg-slate-900 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-slate-300 transition hover:bg-violet-700"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-slate-300 transition hover:bg-violet-700"
             >
-              {currentIndex === deck.length - 1 ? t('game.end') : t('game.next')}
+              {currentIndex === deck.length - 1 ? t('game.end') : (
+                <>
+                  {t('game.next')}
+                  <span aria-hidden="true" className="shrink-0 text-base leading-none">▶</span>
+                </>
+              )}
             </button>
           </div>
-          <p className="mt-4 text-center text-xs text-slate-400">{t('game.reflect')}</p>
+          {timeLimitSeconds === null ? (
+            <p className="mt-4 text-center text-xs text-slate-400">{t('game.reflect')}</p>
+          ) : (
+            <div className="mt-4" aria-label={t('game.timeRemainingLabel')}>
+              <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>{t('game.timeRemainingLabel')}</span>
+                <span>{formatTime(Math.ceil((remainingTimeMs ?? timeLimitSeconds * 1000) / 1000))}</span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-slate-100"
+                role="progressbar"
+                aria-label={t('game.timeRemainingLabel')}
+                aria-valuemin={0}
+                aria-valuemax={timeLimitSeconds}
+                aria-valuenow={Math.ceil((remainingTimeMs ?? timeLimitSeconds * 1000) / 1000)}
+              >
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-[width] duration-200"
+                  style={{ width: `${Math.max(0, Math.min(100, (remainingTimeMs ?? timeLimitSeconds * 1000) / (timeLimitSeconds * 1000) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
