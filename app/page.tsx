@@ -10,6 +10,7 @@ type Tab = 'online' | 'offline';
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('offline');
+  const offlineOnly = process.env.NEXT_PUBLIC_OFFLINE_ONLY === 'true';
 
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#f4f0ff,_#f8fafc_55%)] px-4 py-8 text-slate-800 sm:px-6">
@@ -23,26 +24,28 @@ export default function Home() {
           <p className="mt-3 text-sm text-slate-600 sm:text-base">カードをきっかけに、いつもの会話をもっと楽しく。</p>
         </header>
 
-        <nav aria-label="プレイモード" className="mx-auto mb-6 grid max-w-md grid-cols-2 rounded-2xl border border-slate-200 bg-white/80 p-1.5 shadow-sm">
-          <button
-            type="button"
-            aria-pressed={tab === 'offline'}
-            onClick={() => setTab('offline')}
-            className={`rounded-xl px-4 py-3 text-sm font-bold transition ${tab === 'offline' ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            🏠 オフライン
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === 'online'}
-            onClick={() => setTab('online')}
-            className={`rounded-xl px-4 py-3 text-sm font-bold transition ${tab === 'online' ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            🌐 オンライン
-          </button>
-        </nav>
+        {!offlineOnly && (
+          <nav aria-label="プレイモード" className="mx-auto mb-6 grid max-w-md grid-cols-2 rounded-2xl border border-slate-200 bg-white/80 p-1.5 shadow-sm">
+            <button
+              type="button"
+              aria-pressed={tab === 'offline'}
+              onClick={() => setTab('offline')}
+              className={`rounded-xl px-4 py-3 text-sm font-bold transition ${tab === 'offline' ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600 hover:bg-slate-100'}`}
+            >
+              🏠 オフライン
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === 'online'}
+              onClick={() => setTab('online')}
+              className={`rounded-xl px-4 py-3 text-sm font-bold transition ${tab === 'online' ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600 hover:bg-slate-100'}`}
+            >
+              🌐 オンライン
+            </button>
+          </nav>
+        )}
 
-        {tab === 'offline' ? <OfflineMode /> : <OnlineMode />}
+        {offlineOnly || tab === 'offline' ? <OfflineMode /> : <OnlineMode />}
         <footer className="mt-8 pb-4 text-center text-xs text-slate-400">TALK DECK · みんなの会話を、もっと自由に。</footer>
       </div>
     </main>
