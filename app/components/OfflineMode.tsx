@@ -330,7 +330,7 @@ export default function OfflineMode() {
             disabled={effectiveCardCount === 0 || availableCards.length === 0}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-4 font-bold text-white shadow-lg shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:bg-slate-900"
           >
-            {t('game.start')} <span aria-hidden="true">▶</span>
+            {t('game.start')} <span aria-hidden="true" className="icon-arrow-right" />
           </button>
           <p className="text-center text-xs text-slate-400">{t('offline.privacy')}</p>
         </form>
@@ -515,8 +515,9 @@ export default function OfflineMode() {
       ) : (
         <div className="mx-auto max-w-2xl px-5 py-8 sm:px-10 sm:py-12">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={returnToSettings} className="rounded-lg px-2 py-1 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
-              {t('game.backToSettingsArrow')}
+            <button type="button" onClick={returnToSettings} className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
+              <span aria-hidden="true" className="icon-arrow-left" />
+              {t('game.backToSettings')}
             </button>
             <span className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700">
               {t('game.progress', { current: currentIndex + 1, total: deck.length })}
@@ -557,7 +558,7 @@ export default function OfflineMode() {
               {currentIndex === deck.length - 1 ? t('game.end') : (
                 <>
                   {t('game.next')}
-                  <span aria-hidden="true" className="shrink-0 text-base leading-none">▶</span>
+                  <span aria-hidden="true" className="icon-arrow-right shrink-0" />
                 </>
               )}
             </button>
