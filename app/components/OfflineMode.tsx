@@ -164,7 +164,6 @@ export default function OfflineMode() {
     <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white/90 shadow-xl shadow-slate-200/50">
       <div className="flex flex-col gap-3 bg-gradient-to-r from-violet-700 via-violet-600 to-indigo-600 px-6 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-200">{t('offline.connection')}</p>
           <h2 className="mt-1 text-2xl font-extrabold">{t('offline.title')}</h2>
           <p className="mt-1 text-sm text-violet-100">{t('offline.description')}</p>
         </div>
@@ -263,7 +262,7 @@ export default function OfflineMode() {
             disabled={effectiveCardCount === 0 || availableCards.length === 0}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-4 font-bold text-white shadow-lg shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:bg-slate-900"
           >
-            {t('game.start')} <span aria-hidden="true">→</span>
+            {t('game.start')} <span aria-hidden="true">▶</span>
           </button>
           <p className="text-center text-xs text-slate-400">{t('offline.privacy')}</p>
         </form>
@@ -442,7 +441,6 @@ export default function OfflineMode() {
 
           <div className="mb-5 flex items-center justify-between rounded-2xl border border-violet-100 bg-violet-50/70 px-4 py-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-violet-500">{t('game.soloPlay')}</p>
               <p className="mt-0.5 font-bold text-violet-950">{t('game.drawnCard')}</p>
             </div>
             <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600 shadow-sm">
