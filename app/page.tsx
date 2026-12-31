@@ -16,10 +16,6 @@ export default function Home() {
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#f4f0ff,_#f8fafc_55%)] px-4 py-8 text-slate-800 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="mb-8 text-center">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-xs font-semibold tracking-wide text-violet-700 shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            TALK DECK
-          </div>
           <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">会話が弾む、トークテーマカード</h1>
           <p className="mt-3 text-sm text-slate-600 sm:text-base">カードをきっかけに、いつもの会話をもっと楽しく。</p>
         </header>
@@ -46,7 +42,6 @@ export default function Home() {
         )}
 
         {offlineOnly || tab === 'offline' ? <OfflineMode /> : <OnlineMode />}
-        <footer className="mt-8 pb-4 text-center text-xs text-slate-400">TALK DECK · みんなの会話を、もっと自由に。</footer>
       </div>
     </main>
   );
