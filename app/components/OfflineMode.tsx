@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type LocalGenre = {
   id: string;
@@ -94,10 +94,85 @@ export default function OfflineMode() {
   const [cardCount, setCardCount] = useState(5);
   const [deck, setDeck] = useState<LocalCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [customCards, setCustomCards] = useState<LocalCard[]>([]);
+  const [customQuestion, setCustomQuestion] = useState('');
+  const [customDescription, setCustomDescription] = useState('');
+  const [storageReady, setStorageReady] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedCards = window.localStorage.getItem('talk-deck-custom-cards');
+      if (savedCards) {
+        const parsed: unknown = JSON.parse(savedCards);
+        if (!Array.isArray(parsed)) {
+          throw new Error('Invalid saved cards');
+        }
+        const loadedCards = parsed.filter((card): card is LocalCard =>
+          typeof card?.id === 'string'
+          && card.genreId === 'original'
+          && typeof card.question === 'string'
+          && typeof card.description === 'string',
+        );
+        setCustomCards(loadedCards);
+        if (loadedCards.length > 0) {
+          setSelectedGenres((current) => current.includes('original') ? current : [...current, 'original']);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load custom cards:', error);
+      setStorageError('保存済みのオリジナルカードを読み込めませんでした。ブラウザーの保存領域を確認してください。');
+    } finally {
+      setStorageReady(true);
+    }
+  }, []);
+
+  const saveCustomCards = (nextCards: LocalCard[]) => {
+    try {
+      window.localStorage.setItem('talk-deck-custom-cards', JSON.stringify(nextCards));
+      setCustomCards(nextCards);
+      setStorageError(null);
+      return true;
+    } catch (error) {
+      console.error('Failed to save custom cards:', error);
+      setStorageError('オリジナルカードを保存できませんでした。ブラウザーの保存領域を確認してください。');
+      return false;
+    }
+  };
+
+  const addCustomCard = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const question = customQuestion.trim();
+    if (!question) return;
+
+    const nextCards = [
+      ...customCards,
+      {
+        id: `original-${crypto.randomUUID()}`,
+        genreId: 'original',
+        question,
+        description: customDescription.trim(),
+      },
+    ];
+    if (saveCustomCards(nextCards)) {
+      setSelectedGenres((current) => current.includes('original') ? current : [...current, 'original']);
+      setCustomQuestion('');
+      setCustomDescription('');
+    }
+  };
+
+  const removeCustomCard = (cardId: string) => {
+    saveCustomCards(customCards.filter((card) => card.id !== cardId));
+  };
+
+  const availableGenres = customCards.length > 0
+    ? [...genres, { id: 'original', name: 'オリジナル', color: '#7c3aed' }]
+    : genres;
+  const allCards = useMemo(() => [...cards, ...customCards], [customCards]);
 
   const availableCards = useMemo(
-    () => cards.filter((card) => selectedGenres.includes(card.genreId)),
-    [selectedGenres],
+    () => allCards.filter((card) => selectedGenres.includes(card.genreId)),
+    [allCards, selectedGenres],
   );
   const effectiveCardCount = cardCounts.includes(cardCount) && cardCount <= availableCards.length
     ? cardCount
@@ -142,7 +217,69 @@ export default function OfflineMode() {
       </div>
 
       {!isPlaying ? (
-        <form onSubmit={startGame} className="space-y-8 p-5 sm:p-8">
+        <div className="space-y-8 p-5 sm:p-8">
+          <section aria-labelledby="custom-cards-title" className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4 sm:p-5">
+            <div className="mb-4">
+              <h3 id="custom-cards-title" className="font-bold text-slate-900">オリジナルカード</h3>
+              <p className="mt-1 text-xs text-slate-500">自分で作ったトークテーマを追加できます。カードはこのブラウザーに保存されます。</p>
+            </div>
+            <form onSubmit={addCustomCard} className="space-y-3">
+              <div>
+                <label htmlFor="custom-question" className="mb-1 block text-sm font-semibold text-slate-700">トークテーマ</label>
+                <input
+                  id="custom-question"
+                  type="text"
+                  value={customQuestion}
+                  onChange={(event) => setCustomQuestion(event.target.value)}
+                  maxLength={160}
+                  placeholder="例：最近うれしかったことは？"
+                  required
+                  disabled={!storageReady}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label htmlFor="custom-description" className="mb-1 block text-sm font-semibold text-slate-700">補足（任意）</label>
+                <input
+                  id="custom-description"
+                  type="text"
+                  value={customDescription}
+                  onChange={(event) => setCustomDescription(event.target.value)}
+                  maxLength={300}
+                  placeholder="話を広げるヒント"
+                  disabled={!storageReady}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={!storageReady || !customQuestion.trim()}
+                className="rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                カードを追加
+              </button>
+            </form>
+            {storageError && <p role="alert" className="mt-3 text-sm text-red-700">{storageError}</p>}
+            {customCards.length > 0 && (
+              <ul className="mt-4 divide-y divide-violet-100 rounded-xl border border-violet-100 bg-white">
+                {customCards.map((card) => (
+                  <li key={card.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    <span className="min-w-0 break-words text-sm text-slate-700">{card.question}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeCustomCard(card.id)}
+                      className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-700"
+                      aria-label={`「${card.question}」を削除`}
+                    >
+                      削除
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <form onSubmit={startGame} className="space-y-8">
           <section aria-label="プレイスタイル" className="rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
             <div>
               <p className="text-sm font-bold text-violet-950">ソロプレイ</p>
@@ -159,7 +296,7 @@ export default function OfflineMode() {
               <span className="text-xs font-semibold text-slate-500">{availableCards.length}枚のカード</span>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {genres.map((genre) => {
+              {availableGenres.map((genre) => {
                 const active = selectedGenres.includes(genre.id);
                 return (
                   <button
@@ -213,8 +350,9 @@ export default function OfflineMode() {
           >
             ゲームをはじめる <span aria-hidden="true">→</span>
           </button>
-          <p className="text-center text-xs text-slate-400">カードはこのページ内でシャッフルされます。外部へのデータ送信はありません。</p>
+          <p className="text-center text-xs text-slate-400">カードはこのページ内でシャッフルされます。オリジナルカードを含め、カードのデータは外部へ送信されません。</p>
         </form>
+        </div>
       ) : isFinished ? (
         <div className="px-6 py-16 text-center sm:px-8">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-3xl text-emerald-700" aria-hidden="true">✓</span>
@@ -246,7 +384,7 @@ export default function OfflineMode() {
               <p className="mt-0.5 font-bold text-violet-950">あなたが引いたカード</p>
             </div>
             <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600 shadow-sm">
-              {genres.find((genre) => genre.id === deck[currentIndex].genreId)?.name}
+              {availableGenres.find((genre) => genre.id === deck[currentIndex].genreId)?.name}
             </span>
           </div>
 
