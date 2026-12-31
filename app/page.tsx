@@ -1,96 +1,84 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { getSocket } from './lib/socket';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { v4 as uuidv4 } from 'uuid';
-
 import GameSetup from './components/GameSetup';
-import WaitingRoom from './components/WaitingRoom'
+import OfflineMode from './components/OfflineMode';
+
+type Tab = 'online' | 'offline';
 
 export default function Home() {
-  const [tab, setTab] = useState<'online' | 'offline' | 'waiting'>('online');
-  const router = useRouter();
-
-  const [roomId, setRoomId] = useState('');
-  const [players, setPlayers] = useState<string[]>([]);
-  const [requiredCount, setRequiredCount] = useState(2);
-  const [selfIndex, setSelfIndex] = useState(0);
-
-  // playersUpdatedイベントでplayers stateを更新
-  useEffect(() => {
-    const socket = getSocket();
-    const handler = (data: { players: string[], selfIndexes?: { [socketId: string]: number } }) => {
-      setPlayers(data.players);
-      // socket.id→indexのマップがあれば自分のselfIndexをセット
-      if (data.selfIndexes && socket.id && data.selfIndexes[socket.id] !== undefined) {
-        setSelfIndex(data.selfIndexes[socket.id]);
-      }
-    };
-    socket.on('playersUpdated', handler);
-    return () => {
-      socket.off('playersUpdated', handler);
-    };
-  }, []);
+  const [tab, setTab] = useState<Tab>('offline');
 
   return (
-    <div className="min-h-screen bg-[url('/back_ground_talk.png')] bg-cover bg-center bg-no-repeat">
-      {/* タイトル・説明など */}
-      <div className="flex gap-1 mt-1 justify-center">
-        <button
-          className={`px-10 py-2 rounded-t ${tab === 'online' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}
-          onClick={() => setTab('online')}
-        >
-          オンラインモード
-        </button>
-        <button
-          className={`px-10 py-2 rounded-t ${tab === 'offline' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}
-          onClick={() => setTab('offline')}
-        >
-          オフラインモード
-        </button>
+    <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#f4f0ff,_#f8fafc_55%)] px-4 py-8 text-slate-800 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-8 text-center">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-xs font-semibold tracking-wide text-violet-700 shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            TALK DECK
+          </div>
+          <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">会話が弾む、トークテーマカード</h1>
+          <p className="mt-3 text-sm text-slate-600 sm:text-base">カードをきっかけに、いつもの会話をもっと楽しく。</p>
+        </header>
+
+        <nav aria-label="プレイモード" className="mx-auto mb-6 grid max-w-md grid-cols-2 rounded-2xl border border-slate-200 bg-white/80 p-1.5 shadow-sm">
+          <button
+            type="button"
+            aria-pressed={tab === 'offline'}
+            onClick={() => setTab('offline')}
+            className={`rounded-xl px-4 py-3 text-sm font-bold transition ${tab === 'offline' ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600 hover:bg-slate-100'}`}
+          >
+            🏠 オフライン
+          </button>
+          <button
+            type="button"
+            aria-pressed={tab === 'online'}
+            onClick={() => setTab('online')}
+            className={`rounded-xl px-4 py-3 text-sm font-bold transition ${tab === 'online' ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600 hover:bg-slate-100'}`}
+          >
+            🌐 オンライン
+          </button>
+        </nav>
+
+        {tab === 'offline' ? <OfflineMode /> : <OnlineMode />}
+        <footer className="mt-8 pb-4 text-center text-xs text-slate-400">TALK DECK · みんなの会話を、もっと自由に。</footer>
       </div>
-      <div className="bg-white rounded-xl shadow max-w-3xl p-6 mx-auto border-b border-gray-300 overflow-y-auto" style={{ maxHeight: '99vh' }}>
-        {tab === 'online' && (
-          <GameSetup
-            onComplete={async (data) => {
-              const newRoomId = uuidv4();
-              // ルーム情報をAPIに保存
-              // players配列を必ずrequiredCount分で初期化
-              const players = Array(data.requiredCount).fill('');
-              players[0] = data.ownerName;
-              await fetch('/api/room', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  roomId: newRoomId,
-                  players,
-                  requiredCount: data.requiredCount,
-                  selectedGenres: data.selectedGenres,
-                  cardCount: data.cardCount,
-                  ownerName: data.ownerName
-                })
-              });
-              // ルームページへ遷移
-              router.push(`/room/${newRoomId}`);
-              console.log('Created room with ID:', newRoomId);
-              console.log('Initial data:', data);
-            }}
-          />
-        )}
-        {/* オフライン画面は後で実装 */}
-        {tab === 'offline' && (
-          <div className="text-center py-10 text-gray-500">オフラインモードは後で実装します</div>
-        )}
-        {tab === 'waiting' && (
-          <WaitingRoom
-            roomId={roomId}
-            players={players ?? []}
-            requiredCount={requiredCount}
-            selfIndex={selfIndex}
-          />
-        )}
+    </main>
+  );
+}
+
+function OnlineMode() {
+  const router = useRouter();
+
+  return (
+    <section className="rounded-3xl border border-slate-200 bg-white/90 p-5 shadow-xl shadow-slate-200/50 sm:p-8">
+      <div className="mb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-600">Connect & play</p>
+        <h2 className="mt-1 text-2xl font-extrabold text-slate-900">オンラインで遊ぶ</h2>
+        <p className="mt-2 text-sm text-slate-500">ルームを作って、離れた友達と一緒にプレイ。</p>
       </div>
-    </div>
+      <GameSetup
+        onComplete={async (data) => {
+          const newRoomId = uuidv4();
+          const initialPlayers = Array(data.requiredCount).fill('');
+          initialPlayers[0] = data.ownerName;
+          await fetch('/api/room', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              roomId: newRoomId,
+              players: initialPlayers,
+              requiredCount: data.requiredCount,
+              selectedGenres: data.selectedGenres,
+              cardCount: data.cardCount,
+              ownerName: data.ownerName,
+            }),
+          });
+          router.push(`/room/${newRoomId}`);
+        }}
+      />
+    </section>
   );
 }
