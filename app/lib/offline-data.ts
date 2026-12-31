@@ -85,4 +85,5 @@ export const OFFLINE_CARDS: LocalCard[] = [
 ];
 
 export const OFFLINE_CARD_COUNTS: number[] = [5, 10, 20, 30];
-export const OFFLINE_CUSTOM_CARDS_STORAGE_KEY = 'talk-deck-custom-cards';
+export const OFFLINE_CUSTOM_CARDS_STORAGE_KEY = 'talk-thema-card-custom-cards';
+export const LEGACY_OFFLINE_CUSTOM_CARDS_STORAGE_KEY = 'talk-deck-custom-cards';
