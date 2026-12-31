@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 type LocalGenre = {
   id: string;
@@ -97,8 +97,26 @@ export default function OfflineMode() {
   const [customCards, setCustomCards] = useState<LocalCard[]>([]);
   const [customQuestion, setCustomQuestion] = useState('');
   const [customDescription, setCustomDescription] = useState('');
+  const [isCustomCardModalOpen, setIsCustomCardModalOpen] = useState(false);
+  const customCardDialogRef = useRef<HTMLDialogElement>(null);
+  const [isTopicListModalOpen, setIsTopicListModalOpen] = useState(false);
+  const topicListDialogRef = useRef<HTMLDialogElement>(null);
   const [storageReady, setStorageReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dialog = customCardDialogRef.current;
+    if (!dialog) return;
+    if (isCustomCardModalOpen && !dialog.open) dialog.showModal();
+    if (!isCustomCardModalOpen && dialog.open) dialog.close();
+  }, [isCustomCardModalOpen]);
+
+  useEffect(() => {
+    const dialog = topicListDialogRef.current;
+    if (!dialog) return;
+    if (isTopicListModalOpen && !dialog.open) dialog.showModal();
+    if (!isTopicListModalOpen && dialog.open) dialog.close();
+  }, [isTopicListModalOpen]);
 
   useEffect(() => {
     try {
@@ -158,6 +176,7 @@ export default function OfflineMode() {
       setSelectedGenres((current) => current.includes('original') ? current : [...current, 'original']);
       setCustomQuestion('');
       setCustomDescription('');
+      setIsCustomCardModalOpen(false);
     }
   };
 
@@ -218,67 +237,6 @@ export default function OfflineMode() {
 
       {!isPlaying ? (
         <div className="space-y-8 p-5 sm:p-8">
-          <section aria-labelledby="custom-cards-title" className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4 sm:p-5">
-            <div className="mb-4">
-              <h3 id="custom-cards-title" className="font-bold text-slate-900">オリジナルカード</h3>
-              <p className="mt-1 text-xs text-slate-500">自分で作ったトークテーマを追加できます。カードはこのブラウザーに保存されます。</p>
-            </div>
-            <form onSubmit={addCustomCard} className="space-y-3">
-              <div>
-                <label htmlFor="custom-question" className="mb-1 block text-sm font-semibold text-slate-700">トークテーマ</label>
-                <input
-                  id="custom-question"
-                  type="text"
-                  value={customQuestion}
-                  onChange={(event) => setCustomQuestion(event.target.value)}
-                  maxLength={160}
-                  placeholder="例：最近うれしかったことは？"
-                  required
-                  disabled={!storageReady}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
-                />
-              </div>
-              <div>
-                <label htmlFor="custom-description" className="mb-1 block text-sm font-semibold text-slate-700">補足（任意）</label>
-                <input
-                  id="custom-description"
-                  type="text"
-                  value={customDescription}
-                  onChange={(event) => setCustomDescription(event.target.value)}
-                  maxLength={300}
-                  placeholder="話を広げるヒント"
-                  disabled={!storageReady}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={!storageReady || !customQuestion.trim()}
-                className="rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                カードを追加
-              </button>
-            </form>
-            {storageError && <p role="alert" className="mt-3 text-sm text-red-700">{storageError}</p>}
-            {customCards.length > 0 && (
-              <ul className="mt-4 divide-y divide-violet-100 rounded-xl border border-violet-100 bg-white">
-                {customCards.map((card) => (
-                  <li key={card.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                    <span className="min-w-0 break-words text-sm text-slate-700">{card.question}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeCustomCard(card.id)}
-                      className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-700"
-                      aria-label={`「${card.question}」を削除`}
-                    >
-                      削除
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
           <form onSubmit={startGame} className="space-y-8">
           <section aria-label="プレイスタイル" className="rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
             <div>
@@ -315,6 +273,24 @@ export default function OfflineMode() {
                 );
               })}
             </div>
+            <button
+              type="button"
+              onClick={() => setIsCustomCardModalOpen(true)}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-violet-300 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-700 transition hover:border-violet-500 hover:bg-violet-100"
+            >
+              <span className="text-xl leading-none" aria-hidden="true">+</span>
+              <span>オリジナルカードを追加</span>
+              {customCards.length > 0 && (
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs">{customCards.length}枚</span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsTopicListModalOpen(true)}
+              className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
+            >
+              話せるテーマ一覧を見る（{availableCards.length}枚）
+            </button>
           </section>
 
           <section aria-labelledby="count-title">
@@ -352,6 +328,130 @@ export default function OfflineMode() {
           </button>
           <p className="text-center text-xs text-slate-400">カードはこのページ内でシャッフルされます。オリジナルカードを含め、カードのデータは外部へ送信されません。</p>
         </form>
+        <dialog
+          ref={customCardDialogRef}
+          aria-labelledby="custom-cards-title"
+          onClose={() => setIsCustomCardModalOpen(false)}
+          className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60"
+        >
+          <div className="p-5 sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h3 id="custom-cards-title" className="text-lg font-bold text-slate-900">オリジナルカードを追加</h3>
+                <p className="mt-1 text-sm text-slate-500">カードはこのブラウザーに保存されます。</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCustomCardModalOpen(false)}
+                aria-label="閉じる"
+                className="rounded-lg px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                ×
+              </button>
+            </div>
+            <form onSubmit={addCustomCard} className="space-y-3">
+              <div>
+                <label htmlFor="custom-question" className="mb-1 block text-sm font-semibold text-slate-700">トークテーマ</label>
+                <input
+                  id="custom-question"
+                  type="text"
+                  value={customQuestion}
+                  onChange={(event) => setCustomQuestion(event.target.value)}
+                  maxLength={160}
+                  placeholder="例：最近うれしかったことは？"
+                  required
+                  disabled={!storageReady}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label htmlFor="custom-description" className="mb-1 block text-sm font-semibold text-slate-700">補足（任意）</label>
+                <input
+                  id="custom-description"
+                  type="text"
+                  value={customDescription}
+                  onChange={(event) => setCustomDescription(event.target.value)}
+                  maxLength={300}
+                  placeholder="話を広げるヒント"
+                  disabled={!storageReady}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:opacity-60"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={!storageReady || !customQuestion.trim()}
+                className="w-full rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                カードを追加
+              </button>
+            </form>
+            {storageError && <p role="alert" className="mt-3 text-sm text-red-700">{storageError}</p>}
+            {customCards.length > 0 && (
+              <div className="mt-5">
+                <h4 className="mb-2 text-sm font-bold text-slate-700">登録済み（{customCards.length}枚）</h4>
+                <ul className="divide-y divide-violet-100 rounded-xl border border-violet-100">
+                  {customCards.map((card) => (
+                    <li key={card.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                      <span className="min-w-0 break-words text-sm text-slate-700">{card.question}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeCustomCard(card.id)}
+                        className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-700"
+                        aria-label={`「${card.question}」を削除`}
+                      >
+                        削除
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </dialog>
+        <dialog
+          ref={topicListDialogRef}
+          aria-labelledby="topic-list-title"
+          onClose={() => setIsTopicListModalOpen(false)}
+          className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60"
+        >
+          <div className="p-5 sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h3 id="topic-list-title" className="text-lg font-bold text-slate-900">話せるテーマ一覧</h3>
+                <p className="mt-1 text-sm text-slate-500">選択中のジャンルから引けるカードです（{availableCards.length}枚）。</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTopicListModalOpen(false)}
+                aria-label="閉じる"
+                className="rounded-lg px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                ×
+              </button>
+            </div>
+            {availableCards.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">ジャンルを選択すると、テーマ一覧が表示されます。</p>
+            ) : (
+              <ul className="max-h-[65vh] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+                {availableCards.map((card) => {
+                  const genre = availableGenres.find((option) => option.id === card.genreId);
+                  return (
+                    <li key={card.id} className="px-4 py-3">
+                      <span
+                        className="inline-block rounded-full px-2 py-0.5 text-xs font-bold text-white"
+                        style={{ backgroundColor: genre?.color ?? '#64748b' }}
+                      >
+                        {genre?.name ?? 'テーマ'}
+                      </span>
+                      <p className="mt-2 font-semibold text-slate-800">{card.question}</p>
+                      {card.description && <p className="mt-1 text-sm text-slate-500">{card.description}</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </dialog>
         </div>
       ) : isFinished ? (
         <div className="px-6 py-16 text-center sm:px-8">
